@@ -38,7 +38,7 @@ public class Client implements Runnable {
                         }
                     }
                 } catch (IOException e) {
-                    System.out.println("⚠ Mất kết nối server.");
+                    System.out.println(" Mất kết nối server.");
                 }
             }).start();
 

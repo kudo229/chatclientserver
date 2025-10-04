@@ -2,36 +2,21 @@ package view;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-
-import client.Client;
-
+import controller.LoginController;
 import java.awt.*;
 import java.awt.event.*;
-import java.io.*;
-import java.net.Socket;
-import java.util.Arrays;
-
-import model.Friend;
-
 
 public class LoginView extends JFrame {
     private static final long serialVersionUID = 1L;
     private JPanel contentPane;
     private JTextField textName;
     private JTextField textPass;
-
-    public static void main(String[] args) {
-        EventQueue.invokeLater(() -> {
-            try {
-                LoginView frame = new LoginView();
-                frame.setVisible(true);
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        });
-    }
+    public LoginController controller; // Tham chiếu đến controller
 
     public LoginView() {
+        // Khởi tạo controller và truyền tham chiếu đến view
+        controller = new LoginController(this);
+
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setBounds(100, 100, 627, 478);
         contentPane = new JPanel();
@@ -50,7 +35,7 @@ public class LoginView extends JFrame {
         JButton btnLogin = new JButton("Đăng nhập");
         btnLogin.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
-                doLogin();
+                controller.doLogin();  // Gọi controller khi nhấn đăng nhập
             }
         });
         btnLogin.setBounds(126, 330, 172, 59);
@@ -65,60 +50,27 @@ public class LoginView extends JFrame {
         contentPane.add(lblNewLabel_1);
     }
 
-    private void doLogin() {
-        String username = textName.getText().trim();
-        String password = textPass.getText().trim();
+    // Các phương thức để lấy thông tin người dùng và hiển thị thông báo
+    public String getUsername() {
+        return textName.getText().trim();
+    }
 
-        try {
-            // Kết nối server
-            Socket socket = new Socket("192.168.104.74", 2209);
-            DataOutputStream dos = new DataOutputStream(socket.getOutputStream());
-            DataInputStream dis = new DataInputStream(socket.getInputStream());
+    public String getPassword() {
+        return textPass.getText().trim();
+    }
 
-            // Gửi request login
-         // Gửi từng phần
-            dos.writeUTF(username);
-            dos.writeUTF(password);
-            dos.flush();
+    public void showMessage(String message) {
+        JOptionPane.showMessageDialog(this, message);
+    }
 
-            dos.flush();
+    public void openChatWindow(String username) {
+        ChatWindow chat = new ChatWindow();
+        chat.setVisible(true);
+        chat.setUser(username);
+        // Add additional setup for the chat window
+    }
 
-            // Đọc phản hồi
-            String response = dis.readUTF();
-            if ("LOGIN_SUCCESS".equals(response)) {
-                JOptionPane.showMessageDialog(this, "Đăng nhập thành công!");
-               
-                // Mở ChatWindow
-                ChatWindow chat = new ChatWindow();
-                chat.setVisible(true);
-                chat.setUser(username);
-                int size = dis.readInt();
-                for(int i=0;i<=size-1;i++) {
-                	int id = dis.readInt();
-                    String friendName = dis.readUTF();
-                    chat.updateFriendList(Arrays.asList(new Friend(id, friendName)));
-                }
-             
-                // Khởi tạo client chat (truyền ChatWindow để hiển thị tin nhắn)
-                Client client = new Client(chat);
-                chat.setClient(client);
-
-                // Gắn socket đã login vào client
-                client.setSocket(socket, dis, dos);
-
-                // Chạy client
-                new Thread(client).start();
-
-                // Đóng login
-                this.dispose();
-            } else {
-                JOptionPane.showMessageDialog(this, "Sai tài khoản hoặc mật khẩu!");
-                socket.close();
-            }
-
-        } catch (IOException ex) {
-            ex.printStackTrace();
-            JOptionPane.showMessageDialog(this, "Không kết nối được server!");
-        }
+    public void closeWindow() {
+        this.dispose();
     }
 }
